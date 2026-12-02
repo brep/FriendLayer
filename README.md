@@ -19,7 +19,9 @@ It's a fork of [Layer Anarchy](https://github.com/srhinos/LayerAnarchy) by srhin
 1. You ask your friend over Battle.net, which reaches across factions.
 2. Your friend's FriendLayer reads the nameplates of players of your faction around them.
 3. It sends you their names, and FriendLayer asks them for an invite through LayerSwap, VoidNet and Layer Hop. Players running a layer addon with hosting on invite you by themselves.
-4. If none of them does, FriendLayer offers a **Whisper** button for each one: it fills in a polite request and you press Enter.
+4. If none of them runs a layer addon, FriendLayer opens **Players near Bob**: one row per player, each with a chat button. Clicking it whispers that player *"[FriendLayer] Hey, do you mind inviting me to your group for a second so I can join your layer?"* (on live realms the game doesn't let addons send chat, so the whisper is filled in and you press Enter). FriendLayer never invites anyone itself. They have to invite you, because whoever joins a group is the one moved to the other's layer. Accept their invite and you're there.
+
+![Players near Bob](.github/players-near.png)
 
 **Knowing it worked.** WoW Forever no longer lets addons read layer IDs, so FriendLayer checks the only way left: after the move, you and your friend look out for each other for a minute. As soon as either of you sees the other, both of you get **"You're on Bob's layer!"** in the middle of the screen, in chat and with the raid warning sound.
 
@@ -47,7 +49,7 @@ Your friend doesn't have to do anything. Their FriendLayer answers by itself, an
 | *No answer from Bob – do they have FriendLayer on?* | Your friend needs FriendLayer installed and on, with no other layer addon loaded. |
 | *Bob is in Felwood – go there first* | Travel to their zone and try again. |
 | *No Alliance players near Bob – try again soon* | Nobody of your faction is near your friend right now. Try again in a bit, or have them move somewhere busier. |
-| *No one near Bob invited you* + **Whisper** | Nobody near them runs a layer addon. Click **Whisper**, press Enter, and accept the invite if they send one. |
+| *No one near Bob invited you* | Nobody near them runs a layer addon. In **Players near Bob**, click the chat button next to a player (press Enter if the whisper is filled in), and accept their invite if they send one. Closed the list? **Players near Bob** in the box opens it again. |
 | *Capped in Ashenvale* | The game moves you about 10 times per zone per hour. Wait, or meet in another zone. |
 | *Leave your group first* | You can't be grouped when you start. Your friend can be in a group only if they lead it. |
 | *Moved, but couldn't spot Bob* | You may have been moved but be out of sight of each other. Ride closer and look. |

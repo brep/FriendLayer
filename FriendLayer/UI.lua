@@ -36,6 +36,9 @@ local LIST = {
   NAME = "FriendLayerLayers", W = 176, ROW_H = 34, ROW_TOP = 5, WHEN_TOP = 6, LINE_GAP = 3,
   CHEVRON_W = 5, CHEVRON_GAP = 4, BACK_GAP = 2, TITLE_PAD = 3, TICK = 1, READY = "|cff5fd88a", WAIT = "|cfff0a64a",
 }
+local NEAR = {
+  NAME = "FriendLayerNear", W = 200, ROW_H = 26, ICON = 20, STATE_GAP = 6, CHAT = "Interface\\ChatFrame\\UI-ChatIcon-Chat-",
+}
 local REPORT = {
   NAME = "FriendLayerReport", FONT = "FriendLayerReportFont", TITLE = "FriendLayer diag", HINT = "Ctrl+C copies",
   W = 460, TEXT_H = 300, PAD = 6, BAR_GAP = 4, BUTTON_GAP = 6,
@@ -399,6 +402,7 @@ local function label(r, font, size, c, text)
   local fs = fontString(r, font, size, c)
   fs:SetPoint("LEFT", ROW_INSET, 0)
   setText(fs, text)
+  return fs
 end
 
 local function optionRow(list, i, text, key, tip)
@@ -495,7 +499,7 @@ local function drawer(name, title, onHide, parent)
   d:SetScript("OnHide", onHide)
   d.head = CreateFrame("Frame", nil, d)
   d.head:SetHeight(HEAD_H)
-  label(d.head, FONT, SIZE.title, C.value, title)
+  d.title = label(d.head, FONT, SIZE.title, C.value, title)
   d.close = glyphButton(d.head, function() d:Hide() end, icon(CLOSE_SIZE, ICON.minus, CROSS))
   d.close:SetPoint("RIGHT")
   d.body = CreateFrame("Frame", nil, d)
@@ -870,6 +874,94 @@ function layers.Build()
   layers.panel, layers.rows, layers.count, layers.tick = p, {}, -1, LA.Guard("ui", layers.Sync)
 end
 
+-- "Players near Bob": the players a friend on the other faction can see, to whisper for an invite by hand when none
+-- of them runs a layer addon
+local near = {}
+
+function near.Place()
+  local p = near.panel
+  local left = box:GetScaledRect()
+  p:ClearAllPoints()
+  if left >= (NEAR.W + GAP) * box:GetEffectiveScale() then
+    p:SetPoint("TOPRIGHT", box, "TOPLEFT", -GAP, 0)
+  else
+    p:SetPoint("TOPLEFT", box, "TOPRIGHT", GAP, 0)
+  end
+end
+
+local function whisperTip(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:SetText("Whisper " .. LA.Bare(self.who), C.bright[1], C.bright[2], C.bright[3])
+  GameTooltip:AddLine(LA.Friend.WhisperText, C.soft[1], C.soft[2], C.soft[3], true)
+  GameTooltip:AddLine("They have to invite you: whoever joins a group is moved to the inviter's layer.",
+    C.muted[1], C.muted[2], C.muted[3], true)
+  GameTooltip:Show()
+end
+
+function near.Row(i)
+  local r = near.rows[i]
+  if r then return r end
+  r = row(near.panel.body, (i - 1) * NEAR.ROW_H, NEAR.ROW_H)
+  local rule = solid(r, "ARTWORK", C.rule)
+  rule:SetPoint("TOPLEFT"); rule:SetPoint("TOPRIGHT")
+  hairs[#hairs + 1] = rule
+  local chat = CreateFrame("Button", nil, r)
+  chat:SetSize(NEAR.ICON, NEAR.ICON)
+  chat:SetPoint("RIGHT", -ROW_INSET, 0)
+  chat:SetNormalTexture(NEAR.CHAT .. "Up")
+  chat:SetPushedTexture(NEAR.CHAT .. "Down")
+  chat:SetDisabledTexture(NEAR.CHAT .. "Disabled")
+  chat:SetHighlightTexture(NEAR.CHAT .. "Up", "ADD")
+  chat:SetScript("OnClick", function(self) LA.Friend.Whisper(self.who) end)
+  chat:SetScript("OnEnter", whisperTip)
+  chat:SetScript("OnLeave", hideTip)
+  r.chat = chat
+  r.name = fontString(r, FONT, SIZE.layer, C.text)
+  r.name:SetPoint("LEFT", ROW_INSET, 0)
+  r.state = fontString(r, NARROW, SIZE.layerSub, C.green)
+  r.state:SetPoint("RIGHT", chat, "LEFT", -NEAR.STATE_GAP, 0)
+  near.rows[i] = r
+  thinEdges()
+  return r
+end
+
+function near.Sync()
+  local p = near.panel
+  if not (p and p:IsShown()) then return end
+  local label, rows = LA.Friend.Near()
+  if not label then return p:Hide() end
+  setText(p.title, "Players near " .. label)
+  for i, info in ipairs(rows) do
+    local r = near.Row(i)
+    r.chat.who = info.name
+    setText(r.name, LA.Bare(info.name))
+    tint(r.name, info.asked and C.soft or C.text)
+    setText(r.state, info.asked and "asked" or "")
+    r:Show()
+  end
+  for i = #rows + 1, #near.rows do near.rows[i]:Hide() end
+  if near.count ~= #rows then
+    near.count = #rows
+    fitDrawer(p, #rows * NEAR.ROW_H)
+  end
+end
+
+function near.Build()
+  local p = drawer(NEAR.NAME, "Players near", function() queueSync() end)
+  p:SetWidth(NEAR.W)
+  layoutDrawer(p, true)
+  p:SetScript("OnShow", function() near.Sync() queueSync() end)
+  near.panel, near.rows, near.count = p, {}, -1
+end
+
+function UI.ShowNear()
+  if not near.panel then return end
+  near.Place()
+  near.panel:Show()
+end
+
+function UI.HideNear() if near.panel then near.panel:Hide() end end
+
 local function buildNote()
   note = CreateFrame("Frame", nil, box)
   note:SetPoint("TOPLEFT", box.line2, "BOTTOMLEFT", 0, -NOTE_TOP)
@@ -1145,6 +1237,7 @@ function UI.Refresh()
   hud:SetShown(current == hud)
   if open then open.sync() end
   layers.Sync()
+  near.Sync()
   LA.MapButton.Sync()
   if pad.listed or ConsolePort or current ~= was then queueSync() end
 end
@@ -1216,6 +1309,7 @@ function UI.Init()
   buildOptions()
   buildNetwork()
   layers.Build()
+  near.Build()
   LA.On("UI_SCALE_CHANGED", place)
   LA.On("DISPLAY_SIZE_CHANGED", place)
   LA.On("PLAYER_REGEN_DISABLED", pad.Leave)

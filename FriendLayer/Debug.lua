@@ -79,8 +79,9 @@ local STATES = {
 -- the friend-join states, slow enough to screenshot: /fl debug friend
 local FRIEND, FRIEND_CHAR, STRANGER = "Bob", "Kragnor", "Ines Calder"
 local FRIEND_EVERY = 4
+local NEAR_NAMES = { STRANGER, "Rowan Pike", "Tess Morrow", "Aldous Fenn", "Mirelle", "Dorrik Ash", "Kael Varn" }
 local WHISPER_NOTICE = { text = "", tone = "warn", buttons = {
-  { text = "Whisper " .. STRANGER .. " (1/7)", tip = "Fills in a whisper asking " .. STRANGER .. " for an invite. Press Enter to send it." },
+  { text = "Players near " .. FRIEND .. " (" .. #NEAR_NAMES .. ")" },
   { text = "Done" },
 } }
 local FRIEND_STATES = {
@@ -185,3 +186,5 @@ LA.Command("debug states", Debug.ToggleStates)
 LA.Command("debug stats", Debug.ToggleStats)
 LA.Command("debug friend", Debug.ToggleFriend)
 LA.Command("debug alert", showAlert)
+-- the real list and whisper buttons, filled with made-up names: whispering one fills in the chat box for real
+LA.Command("debug near", function() LA.Friend.Preview(FRIEND, NEAR_NAMES) end)

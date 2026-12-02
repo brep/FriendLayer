@@ -36,7 +36,8 @@ local UNIT_EVENTS = {
   UPDATE_MOUSEOVER_UNIT = "mouseover", PLAYER_TARGET_CHANGED = "target", PLAYER_FOCUS_CHANGED = "focus",
   PLAYER_SOFT_ENEMY_CHANGED = "softenemy", PLAYER_SOFT_FRIEND_CHANGED = "softfriend",
 }
-local WHISPER_TEXT = "Hi! Could you invite me to a group for a few seconds? I'm trying to get onto my friend's layer. Thanks!"
+-- the inviter keeps their layer and whoever joins is moved, so the stranger has to be the one who invites
+local WHISPER_TEXT = "[FriendLayer] Hey, do you mind inviting me to your group for a second so I can join your layer?"
 local BUSY_TEXT = {
   off = "%s isn't answering friend requests", instance = "%s is in an instance", nozone = "%s isn't in the open world",
   group = "%s is in a group they don't lead", version = "%s needs to update FriendLayer",
@@ -312,8 +313,9 @@ function Friend.OnSwapResult(ask, result)
     startLook(j)
   elseif result == "timeout" and j.names and #j.names > 0 then
     LA.Swap.ForgetLate()
-    manual = { names = j.names, i = 1, label = j.label, j = j, untilAt = GetTime() + MANUAL_FOR }
-    announce("No one near " .. j.label .. " invited you – use the Whisper button to ask them yourself")
+    manual = { names = j.names, asked = {}, label = j.label, j = j, untilAt = GetTime() + MANUAL_FOR }
+    announce("No one near " .. j.label .. " has a layer addon – whisper them from the list to ask for an invite")
+    LA.UI.ShowNear()
   elseif result == "timeout" then
     LA.Flash("No invite came from " .. j.label)
     announce("No invite came from " .. j.label)
@@ -394,46 +396,78 @@ end
 local function closeManual()
   manual = nil
   LA.ClearPrefill()
+  LA.UI.HideNear()
   LA.Refresh()
 end
 
-local function whisperNext()
+local function asked(m, name)
+  if manual ~= m then return end
+  m.asked[LA.NameKey(name) or name] = true
+  m.waiting, m.untilAt = true, GetTime() + MANUAL_FOR
+  LA.Refresh()
+end
+
+-- live realms don't let addons send chat, even on a click: there the whisper is filled in for the player to send
+local function chatAllowed()
+  local ok, restricted = pcall(C_ChatInfo.AreOutgoingAddonChatMessagesRestricted)
+  return ok and restricted == false
+end
+
+function Friend.Whisper(name)
   local m = manual
-  if not m then return end
-  local name = m.names[m.i]
-  if not name then return closeManual() end
-  LA.PrefillChat(WHISPER_TEXT, "WHISPER", name, function(sent)
-    if manual ~= m then return end
-    m.untilAt = GetTime() + MANUAL_FOR
-    if sent then
-      m.i = m.i + 1
-      m.waiting = true
-    end
-    LA.Refresh()
-  end)
+  if not (m and name) then return end
+  if chatAllowed() then
+    local sendChat = C_ChatInfo.SendChatMessage or SendChatMessage
+    if pcall(sendChat, WHISPER_TEXT, "WHISPER", nil, name) then return asked(m, name) end
+  end
+  if not LA.PrefillChat(WHISPER_TEXT, "WHISPER", name, function(sent) if sent then asked(m, name) end end) then
+    LA.Print("Finish what you're typing in chat first")
+  end
+  LA.Refresh()
+end
+
+-- for the "Players near Bob" list
+function Friend.Near()
+  local m = manual
+  if not m then return nil end
+  local rows = {}
+  for i, name in ipairs(m.names) do
+    rows[i] = { name = name, asked = m.asked[LA.NameKey(name) or name] == true }
+  end
+  return m.label, rows
+end
+
+Friend.WhisperText = WHISPER_TEXT
+
+-- /fl debug near: the list with made-up players, to see it without a friend
+function Friend.Preview(label, names)
+  manual = { names = names, asked = {}, label = label, j = { label = label }, untilAt = GetTime() + MANUAL_FOR }
+  LA.UI.ShowNear()
+  LA.Refresh()
 end
 
 -- an invite we asked a stranger for by hand moved us: look for the friend
 local function onTransfer()
   local m = manual
-  if not (m and m.waiting) then return end
+  if not (m and m.waiting and m.j.id) then return end
   manual = nil
+  LA.UI.HideNear()
   startLook(m.j)
 end
 
 function Friend.View(v)
   local now = GetTime()
-  if manual and now >= manual.untilAt then manual = nil end
+  if manual and now >= manual.untilAt then closeManual() end
   if manual then
-    local name = manual.names[manual.i]
+    local n = 0
+    for _ in pairs(manual.asked) do n = n + 1 end
     v.status, v.tone, v.border = "No one near " .. manual.label .. " invited you", "warn", "fail"
-    local buttons = {}
-    if name then
-      buttons[1] = { text = "Whisper " .. LA.Bare(name) .. " (" .. manual.i .. "/" .. #manual.names .. ")", onClick = whisperNext,
-        tip = "Fills in a whisper asking " .. name .. " for an invite. Press Enter to send it." }
-    end
-    buttons[#buttons + 1] = { text = "Done", onClick = closeManual }
-    v.notice = { text = "", tone = "warn", buttons = buttons }
+    if n > 0 then v.status = "Asked " .. n .. " – accept their invite" end
+    v.notice = { text = "", tone = "warn", buttons = {
+      { text = "Players near " .. manual.label .. " (" .. #manual.names .. ")", onClick = LA.UI.ShowNear,
+        tip = "None of them runs a layer addon. Whisper them to ask for an invite, then accept it." },
+      { text = "Done", onClick = closeManual },
+    } }
     LA.WakeIn(manual.untilAt - now)
     return true
   end
