@@ -1,0 +1,11 @@
+<Bindings>
+	<Binding name="FRIENDLAYER_SWAP" header="FRIENDLAYER" category="BINDING_HEADER_FRIENDLAYER">
+		FriendLayer_Swap()
+	</Binding>
+	<Binding name="FRIENDLAYER_TOGGLE" category="BINDING_HEADER_FRIENDLAYER">
+		FriendLayer_Toggle()
+	</Binding>
+	<Binding name="FRIENDLAYER_FOCUS" category="BINDING_HEADER_FRIENDLAYER">
+		FriendLayer_Focus()
+	</Binding>
+</Bindings>

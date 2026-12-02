@@ -1,7 +1,7 @@
 local ADDON, LA = ...
 LA.VERSION = C_AddOns.GetAddOnMetadata(ADDON, "Version")
 
-local TITLE = "|cffe8cc6aLayer Anarchy|r"
+local TITLE = "|cffe8cc6aFriendLayer|r"
 local DEFAULTS = {
   help = true, hostWhileFlying = true, hostWhileQueued = false, auto = true, autoLeave = true, sound = false, askAutoLayer = true, invitesPerHour = 0,
   locked = false, scale = 1, minimized = false, hidden = false, statsWindow = "hour", minimap = false,
@@ -9,7 +9,7 @@ local DEFAULTS = {
 local UNDEFAULTED = { point = true }
 local OTHERS = {
   "LayerSwap", "BuloLayerForever", "ForeverLayers", "AutoLayer", "LayerHopForAutoLayer",
-  "ForeverLayerHop", "VoidLayer", "VoidSweep", "VoidQuest", "VoidGather", "VoidBounty", "VoidDungeon",
+  "ForeverLayerHop", "LayerAnarchy", "VoidLayer", "VoidSweep", "VoidQuest", "VoidGather", "VoidBounty", "VoidDungeon",
   "ChangeLayer", "LayerHop", "MerrinxUI_LayerHop", "Meshly", "MyLayerTracker",
 }
 local API_CHECKS = {
@@ -783,7 +783,7 @@ LA.Limit = Limit
 
 -- Forever moves you ZONE_CAP times a zone, each zone counted on its own (LayerSwap's logs, build 71139). Its count is
 -- taken to run an hour from the zone's first move: nobody has timed when a zone reopens, so the moves and refusals, and
--- when each refused zone took a move again, are kept for /la diag
+-- when each refused zone took a move again, are kept for /fl diag
 local function keep(list, max) if #list > max then table.remove(list, 1) end end
 
 -- the zone's window: its first move, the moves in it (0 once its hour is over) and the zone's last move
@@ -1178,8 +1178,8 @@ end
 local function onAddonLoaded(_, name)
   if name ~= ADDON then return end
   LA.Off("ADDON_LOADED", onAddonLoaded)
-  LayerAnarchyDB = LayerAnarchyDB or {}
-  local db = LayerAnarchyDB
+  FriendLayerDB = FriendLayerDB or {}
+  local db = FriendLayerDB
   db.settings, db.nets, db.chars, db.channels = db.settings or {}, db.nets or {}, db.chars or {}, db.channels or {}
   if db.diagFor ~= LA.VERSION then db.diagFor, db.log, db.logAt, db.tallies, db.backs = LA.VERSION, nil, nil, nil, nil end
   db.log, db.tallies, db.backs = db.log or {}, db.tallies or {}, db.backs or {}
@@ -1204,16 +1204,16 @@ LA.On("PLAYER_LOGIN", function()
   start()
 end)
 
-BINDING_HEADER_LAYERANARCHY = "Layer Anarchy"
-BINDING_NAME_LAYERANARCHY_SWAP = "Swap layer"
-BINDING_NAME_LAYERANARCHY_TOGGLE = "Show or hide"
-BINDING_NAME_LAYERANARCHY_FOCUS = "Controller focus"
+BINDING_HEADER_FRIENDLAYER = "FriendLayer"
+BINDING_NAME_FRIENDLAYER_SWAP = "Swap layer"
+BINDING_NAME_FRIENDLAYER_TOGGLE = "Show or hide"
+BINDING_NAME_FRIENDLAYER_FOCUS = "Controller focus"
 
-function LayerAnarchy_Swap() LA.SwapClick() end
+function FriendLayer_Swap() LA.SwapClick() end
 
-function LayerAnarchy_Toggle() LA.ToggleSetting("hidden") end
+function FriendLayer_Toggle() LA.ToggleSetting("hidden") end
 
-function LayerAnarchy_Focus() LA.UI.Focus() end
+function FriendLayer_Focus() LA.UI.Focus() end
 
 local function missingApis()
   local missing = {}
@@ -1288,7 +1288,7 @@ local function diagLines()
   local version, build = GetBuildInfo()
   local window = LA.Setting("statsWindow") == "session" and "this session" or "last hour"
   local lines = {
-    ("Layer Anarchy %s · game %s.%s · %s · %s (%s)"):format(LA.VERSION, version, build, GetLocale(), GetZoneText(), tostring(LA.ZoneMapID())),
+    ("FriendLayer %s · game %s.%s · %s · %s (%s)"):format(LA.VERSION, version, build, GetLocale(), GetZoneText(), tostring(LA.ZoneMapID())),
     ("%s · %s · addon chat %s"):format(v.label, v.status,
       C_ChatInfo.AreOutgoingAddonChatMessagesRestricted() and "blocked" or "allowed"),
     "",
@@ -1352,7 +1352,7 @@ end
 local function setHost(on) return function() LA.SetSetting("help", on) end end
 
 local COMMANDS = {
-  swap = LayerAnarchy_Swap, focus = LayerAnarchy_Focus,
+  swap = FriendLayer_Swap, focus = FriendLayer_Focus,
   ["host on"] = setHost(true), ["host off"] = setHost(false),
   diag = LA.ShowDiag, ["diag perf"] = printPerf,
 }
@@ -1363,14 +1363,14 @@ local function printCommands()
   local names = {}
   for name in pairs(COMMANDS) do names[#names + 1] = name end
   table.sort(names)
-  LA.Print("/la, /la " .. table.concat(names, ", /la "))
+  LA.Print("/fl, /fl " .. table.concat(names, ", /fl "))
 end
 
-SLASH_LAYERANARCHY1 = "/la"
-SLASH_LAYERANARCHY2 = "/layeranarchy"
-SlashCmdList.LAYERANARCHY = function(msg)
+SLASH_FRIENDLAYER1 = "/fl"
+SLASH_FRIENDLAYER2 = "/friendlayer"
+SlashCmdList.FRIENDLAYER = function(msg)
   local text = msg:lower():match("^%s*(.-)%s*$")
   if text ~= "" then return (COMMANDS[text] or printCommands)() end
-  LayerAnarchy_Toggle()
-  if LA.Setting("hidden") then LA.Print("hidden – /la to show") end
+  FriendLayer_Toggle()
+  if LA.Setting("hidden") then LA.Print("hidden – /fl to show") end
 end
