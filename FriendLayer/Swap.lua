@@ -6,6 +6,7 @@ LA.Swap = Swap
 local ROUND_EVERY, AUTOLAYER_AFTER, END_AFTER, TARGET_WAIT, SAFETY_CAP = 6, 12, 15, 8, 120
 local JOIN_WAIT, VERDICT_AFTER, LEAVE_AFTER, MOVED_BACK_WATCH, SETTLE_MARGIN = 10, 3, 3, 6, 3
 local NOTE_FOR, LATE_FOR, SYSTEM_FRESH, BLOCKED_FLASH, STALE_SWAP, LATE_MOVE, BOUNCE_FOR, CONFIRM_FOR = 6, 90, 3, 4, 120, 10, 600, 5
+local FRIEND_WAIT = 25
 local INVITE_SOUND_FILE = 567451
 local SHARDING = Enum.PhaseReason.Sharding
 
@@ -89,6 +90,7 @@ local function finish(result, flashText, notice)
   LA.char.swapHost = nil
   LA.Each("StopAsk", s)
   LA.Each("OnSwapResult", s, result, s.host)
+  if s.target and s.target.friend then LA.Try("friend", LA.Friend.OnSwapResult, s, result) end
   LA.ClearPrefill()
   LA.Log("swap", result, s.host)
   if result == "moved" then LA.Stats.Note("swap", s.phaseAt - s.started) end
@@ -207,12 +209,19 @@ local function skippedOut(s)
   finish("skipped", "Skipped by " .. s.skipped .. " – ready in " .. LA.Clock(wait))
 end
 
+local function noAnswerText(target)
+  if not target then return "No hosts found" end
+  -- a friend's swap leaves a failure to the Friend module, which may offer whispers instead
+  if target.friend then return nil end
+  return "No Layer " .. target.letter .. " host answered"
+end
+
 local function newAsk(target)
   local t = GetTime()
   local s = {
     active = true, phase = "asking", started = t, activeAt = t, phaseAt = t, exhausted = target ~= nil, target = target,
-    endAfter = target and TARGET_WAIT or END_AFTER,
-    noAnswer = target and ("No Layer " .. target.letter .. " host answered") or "No hosts found",
+    endAfter = target and (target.friend and FRIEND_WAIT or TARGET_WAIT) or END_AFTER,
+    noAnswer = noAnswerText(target),
     zone = LA.ZoneMapID(), asked = {}, askedCount = 0, offers = {}, refused = {}, found = 0, joins = 0, progress = {},
     skips = {}, skipped = 0,
   }
@@ -347,6 +356,49 @@ function LA.SwapTo(rec)
   startTargeted(rec)
 end
 
+-- A swap onto a Battle.net friend's layer. It starts before anyone is known to invite: the Friend module adds the
+-- friend (same faction) or the players near the friend (other faction) once the friend's addon answers.
+function Swap.StartFriend(friend, keys)
+  if LA.disabled or cur or blocked() then return nil end
+  local s = newAsk({ friend = friend, keys = keys or {}, count = 0 })
+  begin(s)
+  LA.Log("ask", s.zone, "friend " .. friend.label)
+  armEnd(s)
+  LA.Refresh()
+  return s
+end
+
+function Swap.FriendAsk() return cur and cur.target and cur.target.friend and cur or nil end
+
+-- names: players to take an invite from. viaNetworks: also ask them through the layer networks, since only hosts
+-- among them answer by themselves
+function Swap.FriendHosts(s, names, viaNetworks)
+  if cur ~= s or s.phase ~= "asking" then return 0 end
+  local t, fresh = s.target, {}
+  for _, name in ipairs(names) do
+    local key = LA.NameKey(name)
+    if key and not t.keys[key] then
+      t.keys[key] = true
+      fresh[#fresh + 1] = name
+    end
+  end
+  t.count = t.count + #fresh
+  if viaNetworks and #fresh > 0 then
+    LA.Log("ask", s.zone, "friend hosts", #fresh)
+    LA.Each("Target", s, fresh)
+  end
+  touch(s)
+  LA.Refresh()
+  return #fresh
+end
+
+function Swap.EndFriend(result, text)
+  if Swap.FriendAsk() then finish(result, text) end
+end
+
+-- after a friend's swap, the players it asked may still invite because we whispered them by hand: don't decline them
+function Swap.ForgetLate() lateUntil = 0 end
+
 function Swap.Busy() return cur ~= nil end
 
 function Swap.Target() return cur and cur.target and cur.target.record end
@@ -375,7 +427,10 @@ local function askingStatus(s, v)
     v.status, v.tone, v.border = s.note, "fail", "fail"
     return LA.WakeIn(s.noteUntil - GetTime())
   end
-  if s.target then
+  local friend = s.target and s.target.friend
+  if friend then
+    v.status = friend.status or ("Asking " .. asked .. "/" .. s.target.count .. " near " .. friend.label)
+  elseif s.target then
     v.status = "Asking Layer " .. s.target.letter .. " – " .. asked .. "/" .. s.target.count
   elseif s.fallback == "prefilled" then
     v.status, v.tone, v.border = "Press " .. LA.UI.SendKey() .. " to send", "warn", "fail"
@@ -436,7 +491,7 @@ end
 
 local function wanted(s, key, friend)
   local t = s.target
-  if t then return t.keys[key] and LA.Layers.Trusted(t.record, key) end
+  if t then return t.keys[key] and (t.friend ~= nil or LA.Layers.Trusted(t.record, key)) end
   if s.offers[key] then return true end
   return not friend and (s.asked[key] or (s.anyUntil and GetTime() < s.anyUntil))
 end
@@ -462,6 +517,12 @@ end
 local function handled(name, key, friend, cross)
   local s = cur
   if s and s.phase == "asking" and wanted(s, key, friend) then
+    -- everyone a friend's swap asks is on the friend's layer: one already on ours means we're there
+    if cross == false and s.target and s.target.friend then
+      decline(name, "same shard")
+      finish("same", "Already on " .. s.target.friend.label .. "'s layer", nil)
+      return true
+    end
     if cross == false or s.refused[key] then
       decline(name, "same shard")
       refuse(s, key)

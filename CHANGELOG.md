@@ -1,3 +1,13 @@
+# FriendLayer
+
+## 0.1.0
+
+- First version of FriendLayer, forked from Layer Anarchy 0.2.5.
+- New **Friend** button and `/fl join <BattleTag>`: join a Battle.net friend's layer. On your faction, your friend invites you. On the other faction, your friend's FriendLayer sends you the players of your faction near them, and FriendLayer asks those players for an invite through the layer networks, then offers whispers to send by hand if no one answers.
+- After a move, you and your friend look out for each other, and both boxes say when you've met.
+- New option **Answer friends' requests** (on by default), also `/fl answer on|off`.
+- Renamed everything so FriendLayer can be installed beside Layer Anarchy: `/fl`, `FriendLayerDB`, its own key bindings.
+
 # Layer Anarchy
 
 ## 0.2.5

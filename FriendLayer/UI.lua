@@ -10,7 +10,7 @@ local LATIN = { enUS = true, enGB = true, deDE = true, frFR = true, esES = true,
 local FONT = STANDARD_TEXT_FONT
 local NARROW = LATIN[GetLocale()] and "Fonts\\ARIALN.TTF" or STANDARD_TEXT_FONT
 
-local W, PAD, GAP, ROW, HOST_W, ANCHORED_W = 244, 8, 4, 22, 72, 10
+local W, PAD, GAP, ROW, HOST_W, ANCHORED_W, FRIEND_W = 244, 8, 4, 22, 72, 10, 64
 local LINE1_TOP, LINE1_H, LINE_GAP, LINE2_H, ROW_GAP = 8, 18, 3, 15, 9
 local BASE_H = LINE1_TOP + LINE1_H + LINE_GAP + LINE2_H + ROW_GAP + ROW + PAD
 local GLYPH_BTN, GLYPH_INSET, BUTTON_INSET, DEFAULT_Y = 18, 3, 3, 200
@@ -61,6 +61,9 @@ local GLYPH = { neutral = C.gold, swap = C.green, fail = C.amber }
 local NOTE_EDGE = { warn = BORDER.fail, fail = BORDER.fail, swap = BORDER.swap }
 
 local OPTIONS = {
+  { "Answer friends' requests", "friendAnswer", "When a Battle.net friend running FriendLayer asks to join your layer: "
+    .. "invite them if they're on your faction, or send them the names of players of their faction near you, so one "
+    .. "of those can invite them." },
   { "Host for others", "help", "Invite players who ask to swap to your layer through the layer networks. Hosting pauses "
     .. "in instances, during your own swap and while you're in a group." },
   { "Host while flying", "hostWhileFlying", "Keep hosting on a flight path. Off: hosting pauses until you land." },
@@ -911,14 +914,20 @@ local function buildBox()
   help:SetPoint("BOTTOMLEFT", PAD, PAD)
   help:SetScript("OnClick", LA.ToggleHelp)
 
+  local friend = button(box, FRIEND_W, ROW)
+  friend:SetPoint("TOPLEFT", help, "TOPRIGHT", GAP, 0)
+  friend:SetScript("OnClick", function(self) UI.FriendMenu(self) end)
+  setText(friend.label, "Friend")
+  tipped(friend, "Join a Battle.net friend's layer. They need FriendLayer too.")
+
   local swap = button(box, ANCHORED_W, ROW)
-  swap:SetPoint("TOPLEFT", help, "TOPRIGHT", GAP, 0)
+  swap:SetPoint("TOPLEFT", friend, "TOPRIGHT", GAP, 0)
   swap:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -PAD, PAD)
   swap:SetScript("OnClick", LA.SwapClick)
 
-  box.help, box.swap, box.mini = help, swap, mini
+  box.help, box.friend, box.swap, box.mini = help, friend, swap, mini
   buildNote()
-  for _, f in ipairs({ box, mini, cog, bars, help, swap, box.line1 }) do watchHover(f) end
+  for _, f in ipairs({ box, mini, cog, bars, help, friend, swap, box.line1 }) do watchHover(f) end
   applyHover()
 end
 
@@ -1147,6 +1156,49 @@ function UI.Focus()
   -- as a popup it survives the game's HUD edit mode, which hides the other listed windows
   GamepadMode.FrameControlsManager:FrameShown(root, true)
   queueSync()
+end
+
+local function editBoxOf(dialog)
+  return dialog.GetEditBox and dialog:GetEditBox() or dialog.editBox or dialog.EditBox
+end
+
+StaticPopupDialogs.FRIENDLAYER_JOIN = {
+  text = "Join a friend's layer\nTheir BattleTag, or the name of the character they're playing:",
+  button1 = "Join", button2 = CANCEL, hasEditBox = true, editBoxWidth = 220, maxLetters = 64,
+  timeout = 0, whileDead = true, hideOnEscape = true,
+  OnShow = function(self)
+    local eb = editBoxOf(self)
+    eb:SetText(LA.db.lastFriend or "")
+    eb:HighlightText()
+    eb:SetFocus()
+  end,
+  OnAccept = function(self) LA.Friend.Join(editBoxOf(self):GetText()) end,
+  EditBoxOnEnterPressed = function(self)
+    LA.Friend.Join(self:GetText())
+    self:GetParent():Hide()
+  end,
+  EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+}
+
+function UI.FriendPrompt() StaticPopup_Show("FRIENDLAYER_JOIN") end
+
+local function friendEntry(f)
+  return ("%s  |cff9a9a9a%s · %s · %s|r"):format(f.short, f.name or "?", f.faction or "?", f.area or "?")
+end
+
+-- online friends in this game, to pick from; typing a BattleTag is the way in when the menu can't be built
+function UI.FriendMenu(owner)
+  local friends = LA.Friend.Online()
+  local ok = MenuUtil and pcall(MenuUtil.CreateContextMenu, owner or box, function(_, root)
+    root:CreateTitle("Join a friend's layer")
+    if #friends == 0 then root:CreateTitle("|cff9a9a9aNo friends online in this game|r") end
+    for _, f in ipairs(friends) do
+      root:CreateButton(friendEntry(f), function() LA.Friend.Join(f.tag) end)
+    end
+    root:CreateDivider()
+    root:CreateButton("Type a BattleTag…", UI.FriendPrompt)
+  end)
+  if not ok then UI.FriendPrompt() end
 end
 
 function UI.SendKey()

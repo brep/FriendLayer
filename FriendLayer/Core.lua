@@ -5,6 +5,7 @@ local TITLE = "|cffe8cc6aFriendLayer|r"
 local DEFAULTS = {
   help = true, hostWhileFlying = true, hostWhileQueued = false, auto = true, autoLeave = true, sound = false, askAutoLayer = true, invitesPerHour = 0,
   locked = false, scale = 1, minimized = false, hidden = false, statsWindow = "hour", minimap = false,
+  friendAnswer = true,
 }
 local UNDEFAULTED = { point = true }
 local OTHERS = {
@@ -967,6 +968,7 @@ local function idleView(v, now)
     return LA.WakeIn((remaining + 0.5) % 1)
   end
   refreshAt = nil
+  if LA.Friend.View(v) then return end
   LA.Host.View(v)
   local capped, nextIn = LA.Limit.CapText(LA.ZoneMapID())
   if capped and not v.notice then
@@ -1139,6 +1141,8 @@ local function start()
     LA.Swap.Init()
     LA.After(CHANNEL_DELAY, openChannels)
   end
+  -- answering a friend needs none of the networks, so it works even beside another layer addon
+  LA.Try("friend", LA.Friend.Init)
   LA.Try("ui", LA.UI.Init)
   LA.Refresh()
 end
@@ -1357,11 +1361,17 @@ local COMMANDS = {
   diag = LA.ShowDiag, ["diag perf"] = printPerf,
 }
 
+local ARG_COMMANDS = {}
+
 function LA.Command(text, fn) COMMANDS[text] = fn end
+
+-- a command followed by free text, such as /fl join Name#1234
+function LA.ArgCommand(word, fn) ARG_COMMANDS[word] = fn end
 
 local function printCommands()
   local names = {}
   for name in pairs(COMMANDS) do names[#names + 1] = name end
+  for word in pairs(ARG_COMMANDS) do names[#names + 1] = word .. " <BattleTag>" end
   table.sort(names)
   LA.Print("/fl, /fl " .. table.concat(names, ", /fl "))
 end
@@ -1369,8 +1379,13 @@ end
 SLASH_FRIENDLAYER1 = "/fl"
 SLASH_FRIENDLAYER2 = "/friendlayer"
 SlashCmdList.FRIENDLAYER = function(msg)
-  local text = msg:lower():match("^%s*(.-)%s*$")
-  if text ~= "" then return (COMMANDS[text] or printCommands)() end
+  local raw = msg:match("^%s*(.-)%s*$")
+  local text = raw:lower()
+  if COMMANDS[text] then return COMMANDS[text]() end
+  local word, rest = raw:match("^(%S+)%s+(.+)$")
+  local withArg = word and ARG_COMMANDS[word:lower()]
+  if withArg then return withArg(rest) end
+  if text ~= "" then return printCommands() end
   FriendLayer_Toggle()
   if LA.Setting("hidden") then LA.Print("hidden – /fl to show") end
 end

@@ -19,6 +19,7 @@ Net_LayerSwap.lua
 Net_AutoLayer.lua
 Net_VoidNet.lua
 Net_FLH.lua
+Friend.lua
 UI.lua
 Minimap.lua
 #@debug@
