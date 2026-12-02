@@ -126,16 +126,42 @@ end
 
 -- Seeing players -----------------------------------------------------------------------------------------------------
 
+-- chat always; with alerts on, a big success also goes to the middle of the screen with a sound
+local function announce(text, big)
+  LA.Print(text)
+  if not (big and LA.Setting("friendAlerts")) then return end
+  local color = ChatTypeInfo and ChatTypeInfo.RAID_WARNING
+  if RaidWarningUtil and RaidWarningUtil.AddMessage then
+    pcall(RaidWarningUtil.AddMessage, text, color)
+  elseif RaidNotice_AddMessage then
+    pcall(RaidNotice_AddMessage, RaidWarningFrame, text, color)
+  end
+  pcall(PlaySound, SOUNDKIT.RAID_WARNING)
+end
+
+local function succeeded(w)
+  if w.seeker then Friend.lookingFor = nil end
+  local text = w.seeker and ("You're on " .. w.label .. "'s layer!") or (w.label .. " is on your layer!")
+  LA.Flash(text, nil, MET_FOR, "swap")
+  announce(text, true)
+  LA.Log("friend", "met", w.label)
+end
+
 local function met(key, w)
   watching[key] = nil
   send(w.id, "MET", w.name)
-  if w.seeker then
-    Friend.lookingFor = nil
-    LA.Flash("On " .. w.label .. "'s layer", nil, MET_FOR, "swap")
-  else
-    LA.Flash(w.label .. " is on your layer", nil, MET_FOR, "swap")
-  end
-  LA.Log("friend", "met", w.label)
+  succeeded(w)
+end
+
+-- a move that neither side confirmed may still have worked: the two may just be out of sight of each other
+local function unconfirmed(key, w)
+  if watching[key] ~= w then return end
+  watching[key] = nil
+  if w.seeker then Friend.lookingFor = nil end
+  local text = w.seeker and ("Moved, but couldn't spot " .. w.label .. " – you may be out of sight of each other")
+    or ("Couldn't spot " .. w.label .. " after their move – you may be out of sight of each other")
+  LA.Flash(text, nil, MET_FOR)
+  announce(text)
 end
 
 local function record(unit)
@@ -212,9 +238,13 @@ end
 local function lookFor(name, id, label, seeker, faction)
   local key = LA.NameKey(name)
   if not key then return end
-  watching[key] = { id = id, name = myFullName(), label = label, untilAt = GetTime() + LOOK_FOR, seeker = seeker }
-  if seeker then Friend.lookingFor = { label = label, untilAt = GetTime() + LOOK_FOR } end
-  if freshSighting(key) then return met(key, watching[key]) end
+  local w = { id = id, name = myFullName(), label = label, untilAt = GetTime() + LOOK_FOR, seeker = seeker }
+  watching[key] = w
+  if seeker then Friend.lookingFor = { label = label, untilAt = w.untilAt } end
+  if freshSighting(key) then return met(key, w) end
+  announce(seeker and ("Moved to a new layer – checking that you're with " .. label .. "…")
+    or (label .. " was moved – checking that they're on your layer…"))
+  LA.After(LOOK_FOR, unconfirmed, key, w)
   for _, at in ipairs(LOOK_SWEEPS) do
     LA.After(at, function()
       if watching[key] then sweep(faction) end
@@ -264,6 +294,7 @@ local function stop(result, text)
   local j = job
   job = nil
   if j and j.timer then j.timer:Cancel() end
+  if text then announce(text, result == "same") end
   if LA.Swap.FriendAsk() == (j and j.ask) then LA.Swap.EndFriend(result, text) elseif text then LA.Flash(text) end
 end
 
@@ -282,8 +313,12 @@ function Friend.OnSwapResult(ask, result)
   elseif result == "timeout" and j.names and #j.names > 0 then
     LA.Swap.ForgetLate()
     manual = { names = j.names, i = 1, label = j.label, j = j, untilAt = GetTime() + MANUAL_FOR }
+    announce("No one near " .. j.label .. " invited you – use the Whisper button to ask them yourself")
   elseif result == "timeout" then
     LA.Flash("No invite came from " .. j.label)
+    announce("No invite came from " .. j.label)
+  elseif result == "same" then
+    announce("You're already on " .. j.label .. "'s layer!", true)
   end
   LA.Refresh()
 end
@@ -323,17 +358,23 @@ local function noReply(j)
   stop("noreply", "No answer from " .. j.label .. " – do they have FriendLayer on?")
 end
 
+-- a join that can't start: in the box and in chat, since the box may be minimized or hidden
+local function refuse(text, notice)
+  LA.Flash(text, notice, 6)
+  LA.Print(text .. (notice and (" – " .. notice) or ""))
+end
+
 function Friend.Join(query)
-  if LA.disabled then return LA.Flash("Turn off the other layer addon first") end
-  if LA.Swap.Busy() then return LA.Flash("Already swapping", nil, 4) end
-  if IsInInstance() then return LA.Flash("In an instance", nil, 4) end
-  if IsInGroup() then return LA.Flash("Leave your group first", nil, 4) end
+  if LA.disabled then return refuse("Turn off the other layer addon first") end
+  if LA.Swap.Busy() then return refuse("Already swapping") end
+  if IsInInstance() then return refuse("In an instance") end
+  if IsInGroup() then return refuse("Leave your group first") end
   local f, why = find(query)
-  if not f then return LA.Flash(why, nil, 6) end
+  if not f then return refuse(why) end
   local zone, faction, me = LA.ZoneMapID(), myFaction(), myFullName()
-  if not (zone and faction and me) then return LA.Flash("Not in the open world", nil, 4) end
+  if not (zone and faction and me) then return refuse("Not in the open world") end
   local capped = LA.Limit.CapText(zone)
-  if capped then return LA.Flash(capped, "The game won't move you in this zone for now") end
+  if capped then return refuse(capped, "the game won't move you in this zone for now") end
   LA.db.lastFriend = f.tag
   manual = nil
   local label = f.short .. (f.name and (" (" .. f.name .. ")") or "")
@@ -424,8 +465,7 @@ local function onMessage(_, prefix, text, _, id)
     local w = key and watching[key]
     if w then
       watching[key] = nil
-      if w.seeker then Friend.lookingFor = nil end
-      LA.Flash((w.seeker and ("On " .. w.label .. "'s layer")) or (w.label .. " is on your layer"), nil, MET_FOR, "swap")
+      succeeded(w)
     end
     local j = job
     if j and j.id == id then onReply(j, kind, a) end

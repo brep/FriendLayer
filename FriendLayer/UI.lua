@@ -64,6 +64,8 @@ local OPTIONS = {
   { "Answer friends' requests", "friendAnswer", "When a Battle.net friend running FriendLayer asks to join your layer: "
     .. "invite them if they're on your faction, or send them the names of players of their faction near you, so one "
     .. "of those can invite them." },
+  { "Alert when you meet a friend", "friendAlerts", "When you and a friend end up on the same layer, show it in the "
+    .. "middle of the screen and play the raid warning sound. Off: only the box and chat say so." },
   { "Host for others", "help", "Invite players who ask to swap to your layer through the layer networks. Hosting pauses "
     .. "in instances, during your own swap and while you're in a group." },
   { "Host while flying", "hostWhileFlying", "Keep hosting on a flight path. Off: hosting pauses until you land." },

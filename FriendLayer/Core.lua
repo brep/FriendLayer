@@ -5,7 +5,7 @@ local TITLE = "|cffe8cc6aFriendLayer|r"
 local DEFAULTS = {
   help = true, hostWhileFlying = true, hostWhileQueued = false, auto = true, autoLeave = true, sound = false, askAutoLayer = true, invitesPerHour = 0,
   locked = false, scale = 1, minimized = false, hidden = false, statsWindow = "hour", minimap = false,
-  friendAnswer = true,
+  friendAnswer = true, friendAlerts = true,
 }
 local UNDEFAULTED = { point = true }
 local OTHERS = {
