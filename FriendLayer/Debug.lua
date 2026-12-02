@@ -76,6 +76,28 @@ local STATES = {
   } } } },
 }
 
+-- the friend-join states, slow enough to screenshot: /fl debug friend
+local FRIEND, FRIEND_CHAR, STRANGER = "Bob", "Kragnor", "Ines Calder"
+local FRIEND_EVERY = 4
+local WHISPER_NOTICE = { text = "", tone = "warn", buttons = {
+  { text = "Whisper " .. STRANGER .. " (1/7)", tip = "Fills in a whisper asking " .. STRANGER .. " for an invite. Press Enter to send it." },
+  { text = "Done" },
+} }
+local FRIEND_STATES = {
+  swapping("Asking " .. FRIEND .. "…"),
+  swapping(FRIEND .. " is inviting you"),
+  swapping("Asking 3/7 near " .. FRIEND),
+  swapping("Invite from " .. STRANGER),
+  swapping("Moved – leaving in 3s", "Leave", MOVED_LABEL),
+  { status = "Looking for " .. FRIEND .. "…", tone = "swap", border = "swap", label = MOVED_LABEL },
+  { status = "You're on " .. FRIEND .. "'s layer!", tone = "swap", border = "swap", label = MOVED_LABEL },
+  { status = FRIEND_CHAR .. " is on your layer!", tone = "swap", border = "swap" },
+  { status = "No one near " .. FRIEND .. " invited you", tone = "warn", border = "fail", notice = WHISPER_NOTICE },
+  failed(FRIEND .. " is in Felwood – go there first"),
+  failed("No Alliance players near " .. FRIEND .. " – try again soon"),
+  failed("No answer from " .. FRIEND .. " – do they have FriendLayer on?"),
+}
+
 local FAKE = {
   hour = {
     nets = { layerswap = { 12, 12, 3 }, voidnet = { 58, 9, 2 }, autolayer = { 34, 18 }, flh = { 0, 0, 0 } },
@@ -101,7 +123,7 @@ local LAYERS = {
   { name = "Layer E", when = "40m ago", hosts = "no hosts known" },
 }
 
-local ticker, step, faking = nil, 1, false
+local ticker, step, faking, shown = nil, 1, false, STATES
 local fakeStats = {}
 local realView, realList, realNet, realStatsView = LA.View, LA.Layers.List, LA.Stats.Net, LA.Stats.View
 
@@ -114,7 +136,7 @@ function fakeStats.View() return window().view end
 local function announce(what, on) LA.Print(what .. " preview " .. (on and "on" or "off")) end
 
 local function advance()
-  step = step % #STATES + 1
+  step = step % #shown + 1
   LA.Refresh()
 end
 
@@ -123,21 +145,32 @@ function LA.View()
   if not ticker then return v end
   v.label, v.back, v.help, v.status, v.tone, v.border, v.notice = LABEL, nil, true, nil, "idle", "neutral", nil
   v.swapText, v.swapEnabled = "Swap", true
-  for key, value in pairs(STATES[step]) do v[key] = value end
+  for key, value in pairs(shown[step]) do v[key] = value end
   return v
 end
 
 function LA.Layers.List() return ticker and LAYERS or realList() end
 
-function Debug.ToggleStates()
+local function toggle(list, every, what)
   if ticker then
     ticker:Cancel()
     ticker = nil
   else
-    step, ticker = 1, C_Timer.NewTicker(STATE_EVERY, advance)
+    shown, step, ticker = list, 1, C_Timer.NewTicker(every, advance)
   end
-  announce("state", ticker ~= nil)
+  announce(what, ticker ~= nil)
   LA.Refresh()
+end
+
+function Debug.ToggleStates() toggle(STATES, STATE_EVERY, "state") end
+
+function Debug.ToggleFriend() toggle(FRIEND_STATES, FRIEND_EVERY, "friend state") end
+
+local function showAlert()
+  local text = "You're on " .. FRIEND .. "'s layer!"
+  LA.Print(text)
+  RaidWarningUtil.AddMessage(text, ChatTypeInfo.RAID_WARNING)
+  PlaySound(SOUNDKIT.RAID_WARNING)
 end
 
 function Debug.ToggleStats()
@@ -150,3 +183,5 @@ end
 
 LA.Command("debug states", Debug.ToggleStates)
 LA.Command("debug stats", Debug.ToggleStats)
+LA.Command("debug friend", Debug.ToggleFriend)
+LA.Command("debug alert", showAlert)

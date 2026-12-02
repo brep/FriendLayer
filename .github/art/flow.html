@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="ui.css">
+<style>
+  body { width: 1280px; height: 515px; padding: 44px 56px; }
+  h2 { font-family: var(--title); font-weight: normal; color: var(--gold); font-size: 30px; }
+  .lane { margin-top: 30px; }
+  .lane .cap { margin-bottom: 14px; }
+  .lane .cap b { color: var(--text); font-weight: normal; }
+  .flow { display: flex; align-items: stretch; }
+  .card {
+    background: var(--bg); border: 1px solid var(--edge); padding: 14px 16px; flex: 1; min-width: 0;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  }
+  .card.done { border-color: var(--edge-swap); }
+  .card .n { font-family: var(--title); color: var(--gold); font-size: 15px; margin-bottom: 6px; }
+  .card .t { font-size: 15.5px; line-height: 1.35; color: #d8d8d4; }
+  .card .t em { font-style: normal; color: #fff; }
+  .chip { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 14px; margin: 1px 0; }
+  .chip.a { background: rgba(74,143,231,.16); color: #8ab8f2; border: 1px solid rgba(74,143,231,.45); }
+  .chip.h { background: rgba(217,72,59,.16); color: #ef8a80; border: 1px solid rgba(217,72,59,.45); }
+  .names { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .arrow { width: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .arrow .line { position: relative; width: 44px; height: 2px; background: var(--muted); }
+  .arrow .line::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 9px solid var(--muted); border-right: 0; }
+  .arrow .via { font-size: 12px; color: var(--muted); margin-bottom: 6px; text-align: center; line-height: 1.2; }
+  .arrow.bnet .line { background: #4fb3ff; } .arrow.bnet .line::after { border-left-color: #4fb3ff; } .arrow.bnet .via { color: #4fb3ff; }
+  .arrow.party .line { background: var(--green); } .arrow.party .line::after { border-left-color: var(--green); } .arrow.party .via { color: var(--green); }
+  .ok { color: var(--green); }
+  .foot { margin-top: 26px; font-size: 15px; color: var(--muted); }
+  .foot .amber { color: var(--amber); }
+</style></head>
+<body>
+  <h2>How FriendLayer gets you there</h2>
+
+  <div class="lane">
+    <div class="cap"><b>Same faction</b> · your friend invites you</div>
+    <div class="flow">
+      <div class="card"><div class="n">1 · You pick Bob</div><div class="t">From the <em>Friend</em> menu, or <em>/fl join Bob#1234</em>.</div></div>
+      <div class="arrow bnet"><div class="via">Battle.net</div><div class="line"></div></div>
+      <div class="card"><div class="n">2 · Bob's FriendLayer</div><div class="t">invites you to a group. Nothing for Bob to click.</div></div>
+      <div class="arrow party"><div class="via">invite</div><div class="line"></div></div>
+      <div class="card done"><div class="n">3 · You're moved</div><div class="t">FriendLayer accepts, the game moves you onto Bob's layer, and you leave the group.</div></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <div class="cap"><b>Other faction</b> · Horde and Alliance can't group, so players near your friend invite you</div>
+    <div class="flow">
+      <div class="card">
+        <div class="n">1 · You ask Bob</div>
+        <div class="t"><span class="chip a">You · Alliance</span> → <span class="chip h">Bob · Horde</span><br>Battle.net reaches across factions.</div>
+      </div>
+      <div class="arrow bnet"><div class="via">Battle.net</div><div class="line"></div></div>
+      <div class="card">
+        <div class="n">2 · Bob's FriendLayer looks around</div>
+        <div class="t">and reads the nameplates of Alliance players it can see. <em>Anyone Bob can see is on Bob's layer.</em></div>
+      </div>
+      <div class="arrow bnet"><div class="via">Battle.net<br>names</div><div class="line"></div></div>
+      <div class="card">
+        <div class="n">3 · You ask them for an invite</div>
+        <div class="t">through LayerSwap · VoidNet · Layer Hop. Hosts invite you by themselves.</div>
+        <div class="names"><span class="chip a">Ines Calder</span><span class="chip a">Rowan Pike</span><span class="chip a">Tess Morrow</span></div>
+      </div>
+      <div class="arrow party"><div class="via">invite</div><div class="line"></div></div>
+      <div class="card done">
+        <div class="n">4 · You're on Bob's layer</div>
+        <div class="t">You and Bob look out for each other. <span class="ok">"You're on Bob's layer!"</span> when either of you spots the other.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">No host among them? FriendLayer offers <span class="amber">Whisper Ines Calder (1/7)</span>: it fills in a polite request, you press Enter.</div>
+</body></html>

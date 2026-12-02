@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="ui.css">
+<style>
+  body { width: 1280px; height: 640px; position: relative; }
+  .left { position: absolute; left: 64px; top: 150px; width: 380px; }
+  .logo { width: 84px; height: 84px; }
+  h1 { font-family: var(--title); font-weight: normal; color: var(--gold); font-size: 48px; margin-top: 22px; letter-spacing: .5px; }
+  .tag { font-size: 23px; color: #d4d4d0; line-height: 1.38; margin-top: 12px; }
+  .tag b { color: #fff; font-weight: normal; }
+  .sub { font-size: 18px; color: var(--muted); margin-top: 26px; }
+  .sub .a { color: var(--alliance); } .sub .h { color: var(--horde); }
+  .col1 { position: absolute; left: 470px; top: 118px; display: flex; flex-direction: column; gap: 16px; }
+  .col2 { position: absolute; left: 790px; top: 118px; }
+  .menu-wrap { position: absolute; left: 862px; top: 212px; }
+  .menu { width: 300px; }
+  .met { position: absolute; left: 790px; top: 398px; width: 440px; }
+  .met .alert { font-size: 27px; }
+  .met .chat { margin-top: 14px; }
+  .met .cap { margin-bottom: 10px; }
+</style></head>
+<body>
+  <div class="left">
+    <svg class="logo" viewBox="0 0 84 84" fill="none">
+      <!-- a layer, with two sides meeting on it -->
+      <path d="M42 8 L74 27 L42 46 L10 27 Z" stroke="#e8cc6a" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M10 45 L42 64" stroke="#4a8fe7" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M74 45 L42 64" stroke="#d9483b" stroke-width="6.5" stroke-linecap="round"/>
+      <circle cx="42" cy="64" r="5.5" fill="#5fd88a"/>
+    </svg>
+    <h1>FriendLayer</h1>
+    <div class="tag">Join a Battle.net friend's layer on WoW&nbsp;Forever – <b>even on the other faction.</b></div>
+    <div class="sub">Pick a friend · get invited · <span class="a">Alliance</span> or <span class="h">Horde</span></div>
+  </div>
+
+  <div class="col1">
+    <div class="box swap">
+      <div class="top"><span class="title">Layer A</span><span class="corner">–</span></div>
+      <div class="status green">Asking 3/7 near Bob</div>
+      <div class="row"><div class="btn host">Host: On</div><div class="btn friend">Friend</div><div class="btn fill">Stop</div></div>
+    </div>
+    <div class="box swap">
+      <div class="top"><span class="title">Layer B</span><span class="corner">–</span></div>
+      <div class="status green">You're on Bob's layer!</div>
+      <div class="row"><div class="btn host">Host: On</div><div class="btn friend">Friend</div><div class="btn fill">Swap</div></div>
+    </div>
+    <div class="box fail">
+      <div class="top"><span class="title">Layer A</span><span class="corner">–</span></div>
+      <div class="status amber">No one near Bob invited you</div>
+      <div class="notice"><div class="btn">Whisper Ines Calder (1/7)</div><div class="btn">Done</div></div>
+      <div class="row"><div class="btn host">Host: On</div><div class="btn friend">Friend</div><div class="btn fill">Swap</div></div>
+    </div>
+  </div>
+
+  <div class="col2">
+    <div class="box">
+      <div class="top"><span class="title">Layer A</span><span class="corner">–</span></div>
+      <div class="status soft">Hosting</div>
+      <div class="row"><div class="btn host">Host: On</div><div class="btn friend hot">Friend</div><div class="btn fill">Swap</div></div>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <div class="menu">
+      <div class="head">Join a friend's layer</div>
+      <div class="item hover"><span class="who">Bob</span><span class="meta">Kragnor · Horde · Ashenvale</span></div>
+      <div class="item"><span class="who">Kara</span><span class="meta">Elowen · Alliance · Ashenvale</span></div>
+      <div class="item"><span class="who">Marco</span><span class="meta">Tamsin · Alliance · Duskwood</span></div>
+      <div class="div"></div>
+      <div class="item"><span class="who">Type a BattleTag…</span></div>
+    </div>
+  </div>
+  <div class="met">
+    <div class="cap">When you meet</div>
+    <div class="alert">You're on Bob's layer!</div>
+    <div class="chat">
+      <div><span class="fl">FriendLayer</span>: Moved to a new layer – checking that you're with Bob…</div>
+      <div><span class="fl">FriendLayer</span>: You're on Bob's layer!</div>
+    </div>
+  </div>
+</body></html>

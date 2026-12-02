@@ -1,0 +1,64 @@
+/* FriendLayer UI mockups. Colours and sizes are taken from FriendLayer/UI.lua (C, TONE, BORDER, W, PAD, ROW). */
+:root {
+  --bg: #1d1e22; --btn: #3a3c42; --btn-edge: #5c5f66; --text: #e6e6e6; --dim: #76787e; --muted: #8d8f95;
+  --gold: #e8cc6a; --green: #5fd88a; --amber: #f0a64a; --soft: #b9b9b4; --rule: #2b2c31;
+  --edge: #4a4c52; --edge-swap: #3fbf6a; --edge-fail: #e0912e;
+  --alliance: #4a8fe7; --horde: #d9483b;
+  --title: Georgia, "Palatino Linotype", serif;
+  --narrow: "Arial Narrow", Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; }
+body {
+  background: radial-gradient(ellipse at 70% 45%, #24262b 0%, #16171a 55%, #0f1012 100%);
+  color: var(--text); font-family: var(--narrow); overflow: hidden;
+}
+
+/* the box: 244 wide in game, drawn 1.1x */
+.box {
+  width: 268px; background: var(--bg); border: 1px solid var(--edge); padding: 9px 9px 9px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+.box.swap { border-color: var(--edge-swap); }
+.box.fail { border-color: var(--edge-fail); }
+.box .top { display: flex; align-items: baseline; height: 22px; }
+.box .title { font-family: var(--title); color: var(--gold); font-size: 17.5px; }
+.box .back { font-size: 11px; color: var(--soft); margin-left: 6px; }
+.box .corner { margin-left: auto; color: var(--dim); font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.box .status { font-size: 14.5px; margin-top: 3px; height: 18px; white-space: nowrap; }
+.green { color: var(--green); } .amber { color: var(--amber); } .soft { color: var(--soft); }
+.row { display: flex; gap: 4px; margin-top: 10px; }
+.btn {
+  height: 24px; background: var(--btn); border: 1px solid var(--btn-edge); color: var(--text);
+  font-family: var(--title); font-size: 12.5px; display: flex; align-items: center; justify-content: center;
+}
+.btn.host { width: 79px; } .btn.friend { width: 70px; } .btn.fill { flex: 1; }
+.btn.hot { border-color: var(--gold); color: #fff; box-shadow: 0 0 0 1px rgba(232,204,106,.25); }
+.notice { border-top: 1px solid var(--btn); margin-top: 9px; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.notice .btn { width: 100%; border-color: var(--edge-fail); }
+.notice .text { font-size: 13px; color: var(--amber); margin-bottom: 2px; }
+
+/* the friend menu (the game's context menu) */
+.menu {
+  width: 330px; background: rgba(12,12,14,.96); border: 1px solid #3c3e44; border-radius: 4px; padding: 7px 0;
+  box-shadow: 0 10px 30px rgba(0,0,0,.55); font-family: var(--narrow); font-size: 14px;
+}
+.menu .head { color: var(--gold); padding: 2px 14px 6px; font-family: var(--title); font-size: 13px; }
+.menu .item { padding: 4px 14px; color: #f2f2f2; display: flex; gap: 8px; align-items: baseline; }
+.menu .item.hover { background: rgba(255,255,255,.09); }
+.menu .item .who { color: #f2f2f2; min-width: 42px; }
+.menu .item .meta { color: #9a9a9a; font-size: 13px; }
+.menu .div { height: 1px; background: #34363b; margin: 6px 10px; }
+.menu .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 2px; transform: translateY(-1px); }
+
+/* chat lines */
+.chat { font-family: var(--narrow); font-size: 15px; line-height: 1.45; text-shadow: 0 1px 2px #000; }
+.chat .fl { color: var(--gold); }
+
+/* the raid-warning-style alert */
+.alert {
+  font-family: var(--title); font-size: 30px; font-weight: bold; color: #ff4040; letter-spacing: .3px;
+  text-shadow: 0 0 2px #000, 0 2px 6px #000, 0 0 18px rgba(255,64,64,.35);
+}
+
+.cap { font-size: 13px; color: var(--muted); letter-spacing: .4px; text-transform: uppercase; }

@@ -1,51 +1,86 @@
 # FriendLayer
 
-Join a Battle.net friend's layer on WoW Forever – including a friend on the other faction, so you can find them and fight them.
+![FriendLayer](.github/hero.png)
 
-FriendLayer is a fork of [Layer Anarchy](https://github.com/srhinos/LayerAnarchy) by srhinos. It keeps all of Layer Anarchy's layer swapping and hosting, and adds joining a specific friend.
+WoW Forever splits busy zones into layers, and you only see the players on yours. Finding a friend means landing on the same layer, which is easy when you can group with them and impossible when they're on the other faction.
 
-**You and your friend both need FriendLayer.** Turn off other layer addons first (LayerSwap, Layer Anarchy, AutoLayer and so on): FriendLayer stays off while one of them is loaded, because two layer addons undo each other's swaps.
+**FriendLayer puts you on a Battle.net friend's layer in one click, whether they're Horde or Alliance.** Questing together, or hunting your Horde friend through Ashenvale.
+
+It's a fork of [Layer Anarchy](https://github.com/srhinos/LayerAnarchy) by srhinos, so everything Layer Anarchy does (one-click swaps through every layer network, hosting, going back to a layer you've been on) is still here.
+
+## How it works
+
+![How FriendLayer gets you there](.github/how-it-works.png)
+
+**Same faction.** Your friend's FriendLayer invites you, yours accepts, and joining the group moves you onto their layer. You leave the group a few seconds later.
+
+**Other faction.** Horde and Alliance can't group, so your friend can't invite you. But anyone your friend can *see* is on your friend's layer, and an invite from any of them would move you there. So:
+
+1. You ask your friend over Battle.net, which reaches across factions.
+2. Your friend's FriendLayer reads the nameplates of players of your faction around them.
+3. It sends you their names, and FriendLayer asks them for an invite through LayerSwap, VoidNet and Layer Hop. Players running a layer addon with hosting on invite you by themselves.
+4. If none of them does, FriendLayer offers a **Whisper** button for each one: it fills in a polite request and you press Enter.
+
+**Knowing it worked.** WoW Forever no longer lets addons read layer IDs, so FriendLayer checks the only way left: after the move, you and your friend look out for each other for a minute. As soon as either of you sees the other, both of you get **"You're on Bob's layer!"** in the middle of the screen, in chat and with the raid warning sound.
+
+## Install
+
+Both you and your friend need FriendLayer.
+
+1. Download the latest `FriendLayer-*.zip` from [Releases](https://github.com/brep/FriendLayer/releases). The green **Code → Download ZIP** button doesn't work: that copy is missing the libraries the release adds.
+2. Unzip it into `World of Warcraft\_forever_\Interface\AddOns\`, so you have `AddOns\FriendLayer\FriendLayer.toc`.
+3. **Turn off any other layer addon** (LayerSwap, Layer Anarchy, AutoLayer, Bulo Layer Forever and so on). Two layer addons answer the same invites and undo each other's swaps, so FriendLayer stays off while one is loaded, and its box has a button that disables the other one for you.
 
 ## Joining a friend
 
-1. Go to the zone your friend is in. Each zone has its own layers, so a swap only works within one zone.
-2. Click **Friend** and pick them from the list of friends online in WoW Forever, or type `/fl join Name#1234`. A BattleTag without the number, or the name of the character they're playing, works too.
+1. **Go to your friend's zone.** Each zone has its own layers, so this only works inside one zone. If you're elsewhere, FriendLayer tells you where they are.
+2. **Click Friend** in the FriendLayer box and pick them. The list shows your Battle.net friends online in WoW Forever, with their character, faction and zone. Or type `/fl join Bob#1234`: a BattleTag without the number, or their character's name, works too.
+3. **Wait a few seconds.** The box shows what's happening: *Asking Bob…*, *Bob is inviting you*, *Asking 3/7 near Bob*, then *Moved* and *Looking for Bob…*.
+4. **Done** when you see *You're on Bob's layer!*
 
-What happens next depends on your factions.
+Your friend doesn't have to do anything. Their FriendLayer answers by itself, and tells them in chat when you're on their layer.
 
-**Same faction:** your friend's FriendLayer invites you, FriendLayer accepts, the game moves you onto their layer, and you leave the group a few seconds later. (Untick **Leave the host's group automatically** to stay grouped.)
+### When it doesn't work
 
-**Other faction:** Horde and Alliance can't group, so your friend can't invite you. Instead:
+| The box says | What to do |
+|---|---|
+| *No answer from Bob – do they have FriendLayer on?* | Your friend needs FriendLayer installed and on, with no other layer addon loaded. |
+| *Bob is in Felwood – go there first* | Travel to their zone and try again. |
+| *No Alliance players near Bob – try again soon* | Nobody of your faction is near your friend right now. Try again in a bit, or have them move somewhere busier. |
+| *No one near Bob invited you* + **Whisper** | Nobody near them runs a layer addon. Click **Whisper**, press Enter, and accept the invite if they send one. |
+| *Capped in Ashenvale* | The game moves you about 10 times per zone per hour. Wait, or meet in another zone. |
+| *Leave your group first* | You can't be grouped when you start. Your friend can be in a group only if they lead it. |
+| *Moved, but couldn't spot Bob* | You may have been moved but be out of sight of each other. Ride closer and look. |
 
-1. Your friend's FriendLayer looks for players of *your* faction near them. Anyone they can see is on their layer.
-2. It sends you those names over Battle.net, which reaches across factions.
-3. FriendLayer asks those players for an invite through the layer networks (LayerSwap, VoidNet, Layer Hop). Any of them running a layer addon with hosting on invites you automatically, and joining their group moves you onto your friend's layer.
-4. If none of them invites you, the box offers **Whisper Name (1/7)**: it fills in a polite whisper asking for an invite, and you press Enter to send it. Accept the invite when it comes.
+## Options
 
-**Checking it worked:** after a move, both of you look out for each other for a minute. When either of you sees the other's character, both boxes say *On Bob's layer* / *Bob is on your layer*. That's the only check left: since patch 1.60.1, addons can no longer read layer IDs on WoW Forever.
+Open them with the cog in the box.
 
-## What can stop it
-
-- **The other-faction route needs players of your faction near your friend.** If none are around, FriendLayer says so; try again later or have your friend move somewhere busier.
-- **Nobody might invite.** Strangers without a layer addon only invite if they want to.
-- **The swap limit.** The game moves you about 10 times per zone per hour. Once a zone is used up, FriendLayer won't start a swap there.
-- **Being in a group or an instance.** Leave your group first. Your friend has to be in the open world and, if they're in a group, its leader.
-
-## Answering your friends
-
-With **Answer friends' requests** on (the default), FriendLayer answers any Battle.net friend who runs FriendLayer and asks to join you: it invites friends on your faction, and sends friends on the other faction the names of players of their faction near you. To read nameplates of players the game would hide, it turns the matching nameplates on for half a second and then puts your settings back. Turn the option off in the options, or with `/fl answer off`.
+- **Answer friends' requests** (on): answer Battle.net friends who use FriendLayer and ask to join you. To see players the game would hide, it turns their nameplates on for half a second and then puts your settings back. Also `/fl answer on|off`.
+- **Alert when you meet a friend** (on): the message in the middle of the screen and the sound. Off: only the box and chat say so.
+- **Leave the host's group automatically** (on): untick it to stay in your friend's group after the move.
+- The rest are Layer Anarchy's: hosting, accepting invites, sounds, lock, minimap button.
 
 ## Commands
 
-- `/fl` shows or hides the window
-- `/fl join` opens the friend list; `/fl join Name#1234` joins that friend
-- `/fl friends` lists your friends online in WoW Forever
-- `/fl answer on`, `/fl answer off`
-- `/fl swap` swaps to any other layer, as in Layer Anarchy
-- `/fl diag` opens a report to copy into bug reports
+| Command | |
+|---|---|
+| `/fl` | show or hide the box |
+| `/fl join` | open the friend list |
+| `/fl join Bob#1234` | join that friend |
+| `/fl friends` | list your friends online in WoW Forever |
+| `/fl answer on`, `/fl answer off` | answer friends' requests or not |
+| `/fl swap` | swap to any other layer, as in Layer Anarchy |
+| `/fl diag` | a report to copy into a bug report |
 
-Everything else (the networks, hosting, the layer list, the swap limit) works as in Layer Anarchy; see [its README](https://github.com/srhinos/LayerAnarchy#readme).
+The key bindings (under FriendLayer in the game's Keybindings) cover Swap, show or hide, and controller focus.
+
+## Privacy
+
+FriendLayer only talks to Battle.net friends who ask it something, and only sends them your character name, faction and zone, plus the names of players of their faction near you when they're on the other faction. Turn off **Answer friends' requests** to answer nobody.
 
 ## Source
 
-GPL-3.0, like Layer Anarchy. The bundled libraries (LibStub, CallbackHandler, LibDataBroker, LibDBIcon) keep their own licences.
+GPL-3.0, like Layer Anarchy. The bundled libraries (LibStub, CallbackHandler, LibDataBroker, LibDBIcon) keep their own licences. The images are rendered from the HTML in [.github/art](.github/art).
+
+Bugs and ideas: [Issues](https://github.com/brep/FriendLayer/issues).
