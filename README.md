@@ -6,6 +6,10 @@ WoW Forever splits busy zones into layers, and you only see the players on yours
 
 **FriendLayer puts you on a Battle.net friend's layer in one click, whether they're Horde or Alliance.** Questing together, or hunting your Horde friend through Ashenvale.
 
+![The Friend menu in game](.github/screenshot-friend-menu.png)
+
+*In game: the **Friend** button lists your Battle.net friends online in WoW Forever, with their character, faction and zone.*
+
 It's a fork of [Layer Anarchy](https://github.com/srhinos/LayerAnarchy) by srhinos, so everything Layer Anarchy does (one-click swaps through every layer network, hosting, going back to a layer you've been on) is still here.
 
 ## How it works
